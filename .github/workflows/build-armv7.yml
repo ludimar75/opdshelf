@@ -1,0 +1,35 @@
+name: Build OPDShelf ARMv7
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout codice
+        uses: actions/checkout@v4
+
+      - name: Installa cross-compiler ARMv7 e dipendenze
+        run: |
+          sudo dpkg --add-architecture armhf
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-linux-gnueabihf libssl-dev:armhf pkg-config
+
+      - name: Configura Rust per ARMv7
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: armv7-unknown-linux-gnueabihf
+
+      - name: Compila binario
+        env:
+          CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER: arm-linux-gnueabihf-gcc
+          PKG_CONFIG_ALLOW_CROSS: 1
+          PKG_CONFIG_PATH: /usr/lib/arm-linux-gnueabihf/pkgconfig
+        run: cargo build --release --target armv7-unknown-linux-gnueabihf
+
+      - name: Carica binario compilato
+        uses: actions/upload-artifact@v4
+        with:
+          name: opdshelf-armv7
+          path: target/armv7-unknown-linux-gnueabihf/release/opdshelf
